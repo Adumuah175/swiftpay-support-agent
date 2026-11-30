@@ -41,3 +41,11 @@ The repository includes an n8n orchestration workflow at `n8n/swiftpay-support-a
 1. Open n8n and import `n8n/swiftpay-support-agent-router.json`.
 2. Attach your Telegram bot credential to the **Send a text message** node.
 3. Replace `<YOUR_TELEGRAM_CHAT_ID>` in the Telegram node with your target chat ID before running.
+
+## Visual Walkthrough
+
+### n8n Orchestration & Escalation Flow
+![SwiftPay Support Agent Router Workflow](screenshots/n8n-workflow.png)
+
+### Telegram Escalation Alert
+![SwiftPay Escalation Bot Telegram Alert](screenshots/telegram-escalation.png)
