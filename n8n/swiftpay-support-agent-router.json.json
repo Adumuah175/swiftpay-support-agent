@@ -1,0 +1,235 @@
+{
+  "name": "SwiftPay Support Agent Router",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "3802abc7-fbae-4ba1-bf31-7bae2dcecba8",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://127.0.0.1:8000/support/query",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"user_message\": \"Why is my transfer SWP-9003 still not reversed?\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "2b22a7f3-0e72-4286-9e14-e3719a62b9e3",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "9c3b9e7a-1e96-4c44-bb8d-614f6bb5ec03",
+              "leftValue": "={{ $json.needs_escalation }}",
+              "rightValue": "={{ true }}",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        448,
+        0
+      ],
+      "id": "0e10c063-2f61-4558-bc11-53e5b1db089f",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "199a528a-f010-490e-ae57-87cf62f4e063",
+              "name": "ticket_id",
+              "value": "={{ $json.ticket_id }}",
+              "type": "string"
+            },
+            {
+              "id": "637c1d4c-1527-447f-8f28-9b1f20bee439",
+              "name": "tx_id",
+              "value": "={{ $json.tx_id }}",
+              "type": "string"
+            },
+            {
+              "id": "0243532d-6918-4873-93a4-bcf5ec96dc53",
+              "name": "escalation_reason",
+              "value": "={{ $json.escalation_reasons.join(', ') }}",
+              "type": "string"
+            },
+            {
+              "id": "ab69cf9b-cdd8-4252-bd14-2646287d9251",
+              "name": "support_response",
+              "value": "=={{ $json.response.replace(/^Hello\\s+Kofi,?/i, 'Hello valued customer,') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        672,
+        -96
+      ],
+      "id": "0f6ba0b2-72c7-421e-ad33-927b291e842a",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4177b62f-c74d-4e60-8378-7b20795d9bad",
+              "name": "status",
+              "value": "resolved_automatically",
+              "type": "string"
+            },
+            {
+              "id": "1882f7e5-6700-4454-b65b-1a4153da1d95",
+              "name": "tx_id",
+              "value": "={{ $('HTTP Request').item.json.tx_id }}",
+              "type": "string"
+            },
+            {
+              "id": "038abfd3-d753-4438-bf0f-7c9042b068c6",
+              "name": "support_reply",
+              "value": "={{ $('HTTP Request').item.json.response.replace(/^Hello\\s+Kofi,?/i, 'Hello valued customer,') }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        624,
+        32
+      ],
+      "id": "d9f16a8d-79c1-45f0-baa0-8af0d995c056",
+      "name": "Edit Fields1"
+    },
+    {
+      "parameters": {
+        "chatId": "<YOUR_TELEGRAM_CHAT_ID>",
+        "text": "={{ \"🚨 SwiftPay Escalation Alert\\n\\nTicket: \" + String($json.ticket_id ?? $('HTTP Request').item.json.ticket_id ?? '').replace(/^=/, '') + \"\\nTransaction: \" + String($json.tx_id ?? $('HTTP Request').item.json.tx_id ?? '').replace(/^=/, '') + \"\\nReason: \" + String($json.escalation_reason ?? ($('HTTP Request').item.json.escalation_reasons || []).join(', ')).replace(/^=/, '').replace(/\\^/g, '') + \"\\n\\nDrafted Reply:\\n\" + String($json.support_response ?? $('HTTP Request').item.json.response ?? '').replace(/^=/, '').replace(/^Hello\\s+Kofi,?/i, 'Hello valued customer,').replace(/\\^/g, '') }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        896,
+        -96
+      ],
+      "id": "b4cf5d4a-0384-4d85-90d4-ec4cbb381e4b",
+      "name": "Send a text message",
+      "webhookId": "c7564884-6134-4603-be8e-ce545e6871bc",
+      "credentials": {
+        "telegramApi": {
+          "id": "xRQCJs6ZS4lNZOMf",
+          "name": "Telegram account 2"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "73ff8466-7dec-41f9-b2fb-dea222f529ac",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "d095963e43af3649da14560e2efb9b5150cba11ee215307e25cae8c72a976fb0"
+  },
+  "nodeGroups": [],
+  "id": "0J1OcoQabmPDb5tx",
+  "tags": []
+}
